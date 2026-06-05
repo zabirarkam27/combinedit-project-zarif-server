@@ -1,7 +1,8 @@
 // routes/marketingTools.js
 const express = require("express");
+const { sanitizeObject } = require("../src/security");
 
-module.exports = (marketingCollection) => {
+module.exports = (marketingCollection, adminOnly) => {
   const router = express.Router();
 
   // GET all marketing tool settings
@@ -16,9 +17,9 @@ module.exports = (marketingCollection) => {
   });
 
   // PUT or PATCH to update marketing tool settings
-  router.put("/", async (req, res) => {
+  router.put("/", adminOnly, async (req, res) => {
     try {
-      const updateData = req.body;
+      const updateData = sanitizeObject(req.body);
 
       if (!updateData || typeof updateData !== "object") {
         return res.status(400).send({ message: "Invalid data" });

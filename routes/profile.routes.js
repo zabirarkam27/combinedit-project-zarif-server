@@ -1,7 +1,8 @@
 const express = require("express");
+const { sanitizeObject } = require("../src/security");
 const router = express.Router();
 
-module.exports = (profile) => {
+module.exports = (profile, adminOnly) => {
   // Get Profile
   router.get("/", async (_, res) => {
     try {
@@ -13,9 +14,9 @@ module.exports = (profile) => {
   });
 
   // Update / Create Profile
-  router.put("/", async (req, res) => {
+  router.put("/", adminOnly, async (req, res) => {
     try {
-      const { _id, ...data } = req.body;
+      const data = sanitizeObject(req.body);
 
       const result = await profile.updateOne(
         {},

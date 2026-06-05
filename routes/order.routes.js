@@ -1,13 +1,14 @@
 const express = require("express");
 const { ObjectId } = require("mongodb");
+const { sanitizeObject } = require("../src/security");
 
-module.exports = (ordersCollection) => {
+module.exports = (ordersCollection, adminOnly) => {
   const router = express.Router();
 
   // Create Order
  router.post("/", async (req, res) => {
   try {
-    const order = req.body;
+    const order = sanitizeObject(req.body);
 
     // Last order find করে new ID generate
     const lastOrder = await ordersCollection
@@ -38,7 +39,7 @@ module.exports = (ordersCollection) => {
 
 
   // Fetch Orders with Pagination
-  router.get("/", async (req, res) => {
+  router.get("/", adminOnly, async (req, res) => {
     try {
       const page = parseInt(req.query.page) || 1;
       const limit = 20;
@@ -58,7 +59,7 @@ module.exports = (ordersCollection) => {
   });
 
   // Fetch single order
-  router.get("/:id", async (req, res) => {
+  router.get("/:id", adminOnly, async (req, res) => {
     const id = req.params.id;
 
     if (!ObjectId.isValid(id))
@@ -76,14 +77,13 @@ module.exports = (ordersCollection) => {
   });
 
   // Update Order
-  router.patch("/:id", async (req, res) => {
+  router.patch("/:id", adminOnly, async (req, res) => {
     const id = req.params.id;
 
     if (!ObjectId.isValid(id))
       return res.status(400).send({ message: "Invalid Order ID" });
 
-    const updateData = req.body;
-    delete updateData._id;
+    const updateData = sanitizeObject(req.body);
 
     try {
       const result = await ordersCollection.updateOne(
@@ -102,7 +102,7 @@ module.exports = (ordersCollection) => {
   });
 
   // DELETE order (Fixing your issue)
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", adminOnly, async (req, res) => {
     const id = req.params.id;
 
     if (!ObjectId.isValid(id))

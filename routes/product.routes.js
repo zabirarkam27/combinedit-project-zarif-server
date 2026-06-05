@@ -1,7 +1,8 @@
 const express = require("express");
 const { ObjectId } = require("mongodb");
+const { sanitizeObject } = require("../src/security");
 
-module.exports = (products) => {
+module.exports = (products, adminOnly) => {
   const router = express.Router();
 
   // Helper: Validate ObjectId
@@ -40,9 +41,10 @@ module.exports = (products) => {
   });
 
   // CREATE new product
-  router.post("/", async (req, res) => {
+  router.post("/", adminOnly, async (req, res) => {
     try {
-      const result = await products.insertOne(req.body);
+      const product = sanitizeObject(req.body);
+      const result = await products.insertOne(product);
       res.status(201).send(result);
     } catch {
       res.status(500).send({ error: "Failed to add product" });
@@ -50,14 +52,15 @@ module.exports = (products) => {
   });
 
   // UPDATE product
-  router.put("/:id", async (req, res) => {
+  router.put("/:id", adminOnly, async (req, res) => {
     const { id } = req.params;
     if (!validateId(id, res)) return;
 
     try {
+      const product = sanitizeObject(req.body);
       const result = await products.updateOne(
         { _id: new ObjectId(id) },
-        { $set: req.body }
+        { $set: product }
       );
       res.send(result);
     } catch {
@@ -66,7 +69,7 @@ module.exports = (products) => {
   });
 
   // DELETE product
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", adminOnly, async (req, res) => {
     const { id } = req.params;
     if (!validateId(id, res)) return;
 

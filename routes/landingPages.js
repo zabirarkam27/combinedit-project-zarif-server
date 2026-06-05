@@ -1,8 +1,9 @@
 // routes/landingPages.js
 const express = require("express");
 const { ObjectId } = require("mongodb");
+const { sanitizeObject } = require("../src/security");
 
-module.exports = (landingPagesCollection) => {
+module.exports = (landingPagesCollection, adminOnly) => {
   const router = express.Router();
 
   // GET all landing pages
@@ -37,8 +38,8 @@ module.exports = (landingPagesCollection) => {
   });
 
   // POST create new landing page
-  router.post("/", async (req, res) => {
-    const { productId, nameBn, nameEn } = req.body;
+  router.post("/", adminOnly, async (req, res) => {
+    const { productId, nameBn, nameEn } = sanitizeObject(req.body);
 
     if (!productId || !nameBn || !nameEn) {
       return res.status(400).send({ message: "All fields are required" });
@@ -60,13 +61,12 @@ module.exports = (landingPagesCollection) => {
   });
 
   // PUT update landing page by ID
-  router.put("/:id", async (req, res) => {
+  router.put("/:id", adminOnly, async (req, res) => {
     const { id } = req.params;
     if (!ObjectId.isValid(id))
       return res.status(400).send({ message: "Invalid landing page ID" });
 
-    const updateData = req.body;
-    delete updateData._id; // prevent overwriting _id
+    const updateData = sanitizeObject(req.body);
 
     try {
       const result = await landingPagesCollection.updateOne(
@@ -85,7 +85,7 @@ module.exports = (landingPagesCollection) => {
   });
 
   // DELETE landing page by ID
-  router.delete("/:id", async (req, res) => {
+  router.delete("/:id", adminOnly, async (req, res) => {
     const { id } = req.params;
     if (!ObjectId.isValid(id))
       return res.status(400).send({ message: "Invalid landing page ID" });
